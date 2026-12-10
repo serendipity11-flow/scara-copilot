@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]   # main is tested by deploy.yml
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/*.txt
+      - run: pip install -r requirements/dev.txt
+      - name: Campaign data for the data-based tests (skipped if the data repo is not readable)
+        env:
+          DATA_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          url=https://github.com/SCARAB-robot/data
+          [ -n "$DATA_TOKEN" ] && url=https://x-access-token:${DATA_TOKEN}@github.com/SCARAB-robot/data
+          if GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" ../SCARAB-data; then
+            python scripts/prep.py --src ../SCARAB-data/data --out data/runs
+          else
+            echo "::notice::data repo not readable; data-based tests will be skipped"
+          fi
+      - run: cfn-lint --regions eu-central-1 -- template.yaml bootstrap/github-oidc.yaml
+      - run: pytest -q
+      - run: python scripts/build.py
+      - run: python scripts/smoke_packages.py

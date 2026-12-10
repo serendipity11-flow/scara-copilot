@@ -1,0 +1,41 @@
+{
+ "per_shape": [
+  {
+   "held_out": "Logo_svg_white",
+   "n": 100,
+   "mae_speed_only_mm": 0.16393554621848735,
+   "mae_model_mm": 0.2017137500958277,
+   "spearman_model": 0.6452148603435408
+  },
+  {
+   "held_out": "PI",
+   "n": 100,
+   "mae_speed_only_mm": 0.04983418487394955,
+   "mae_model_mm": 0.2748918920689031,
+   "spearman_model": 0.9043175231381935
+  },
+  {
+   "held_out": "bicycle",
+   "n": 44,
+   "mae_speed_only_mm": 0.11944602272727273,
+   "mae_model_mm": 0.2682165954217854,
+   "spearman_model": 0.9129521253484649
+  },
+  {
+   "held_out": "rect_spiral_center",
+   "n": 100,
+   "mae_speed_only_mm": 0.3160027731092437,
+   "mae_model_mm": 0.23638434558937077,
+   "spearman_model": 0.7372542201896497
+  },
+  {
+   "held_out": "train",
+   "n": 100,
+   "mae_speed_only_mm": 0.2618703361344538,
+   "mae_model_mm": 0.41933503491726376,
+   "spearman_model": 0.7682820347178261
+  }
+ ],
+ "mean_mae_speed_only_mm": 0.1822177726126814,
+ "mean_mae_model_mm": 0.28010832361863014
+}

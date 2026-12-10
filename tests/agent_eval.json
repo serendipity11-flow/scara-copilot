@@ -1,0 +1,12 @@
+[
+  {"q": "How many runs are in the campaign?", "numbers": [500]},
+  {"q": "Which shape has the highest mean tracking RMS, and what is it?", "contains": ["rect_spiral_center"], "numbers": [1.961]},
+  {"q": "Which shape has the lowest mean tracking RMS?", "contains": ["train"]},
+  {"q": "What is the mean tracking RMS of the train shape at 0.2 m/s?", "numbers": [1.415]},
+  {"q": "How many runs were flagged by the anomaly check (anomaly or level shift)?", "numbers": [7]},
+  {"q": "Which single run has the largest maximum tracking error? Give shape, run id and value.", "contains": ["Logo_svg_white"], "numbers": [33, 4.922]},
+  {"q": "At which speed is the mean tracking RMS of the PI shape largest?", "numbers": [0.02]},
+  {"q": "How many runs carry the flag speed_limited, and in which shape?", "contains": ["train"], "numbers": [10]},
+  {"q": "Did anything change during the bicycle session? Give the run where it started and the mean RMS before and after.", "numbers": [45, 1.826, 1.577]},
+  {"q": "For Logo_svg_white, which stroke is most often the worst stroke of a run?", "numbers": [4]}
+]

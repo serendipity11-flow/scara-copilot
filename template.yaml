@@ -1,0 +1,327 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: SCARA run copilot - event-driven ingest, Athena tables, Bedrock reports, S3 Vectors, agent.
+
+# Build first: python scripts/build.py   (fills .aws-build/ingest and .aws-build/agent)
+# Deploy:      sam deploy --guided       (or the GitHub Actions workflow)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: E-mail for anomaly alerts (confirm the SNS subscription mail). Empty = no e-mail.
+  WebhookUrl:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: n8n (or any) webhook URL that receives a JSON POST per anomaly. Empty = off.
+  ReportModelId:
+    Type: String
+    Default: eu.amazon.nova-lite-v1:0
+  AgentModelId:
+    Type: String
+    Default: eu.amazon.nova-pro-v1:0
+  EmbedModelId:
+    Type: String
+    Default: amazon.titan-embed-text-v2:0
+  AgentPriceInPerMTok:
+    Type: String
+    Default: "0.8"
+    Description: USD per 1M input tokens of the agent model, only for the cost estimate in answers.
+  AgentPriceOutPerMTok:
+    Type: String
+    Default: "3.2"
+  EnableVectors:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: Create the S3 Vectors bucket/index (set false if S3 Vectors is not available in the region).
+
+Conditions:
+  HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  Vectors: !Equals [!Ref EnableVectors, "true"]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    LoggingConfig:
+      LogFormat: Text
+    Environment:
+      Variables:
+        DATA_BUCKET: !Sub scara-copilot-${AWS::AccountId}-${AWS::Region}
+        GLUE_DATABASE: scara_copilot
+        ATHENA_WORKGROUP: scara-copilot
+        EMBED_MODEL_ID: !Ref EmbedModelId
+        VECTOR_BUCKET: !If [Vectors, !Sub "scara-copilot-vectors-${AWS::AccountId}", ""]
+        VECTOR_INDEX: run-reports
+        MPLCONFIGDIR: /tmp/mpl
+
+Resources:
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub scara-copilot-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-plots
+            Prefix: plots/
+            Status: Enabled
+            ExpirationInDays: 7
+          - Id: expire-athena-results
+            Prefix: athena-results/
+            Status: Enabled
+            ExpirationInDays: 7
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: scara-copilot-alerts
+
+  AlertEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  VectorBucket:
+    Type: AWS::S3Vectors::VectorBucket
+    Condition: Vectors
+    Properties:
+      VectorBucketName: !Sub scara-copilot-vectors-${AWS::AccountId}
+
+  VectorIndex:
+    Type: AWS::S3Vectors::Index
+    Condition: Vectors
+    DependsOn: VectorBucket
+    Properties:
+      VectorBucketName: !Sub scara-copilot-vectors-${AWS::AccountId}
+      IndexName: run-reports
+      DataType: float32
+      Dimension: 1024
+      DistanceMetric: cosine
+      MetadataConfiguration:
+        NonFilterableMetadataKeys: [text]
+
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: scara_copilot
+        Description: SCARA drawing campaign (runs, samples)
+
+  RunsTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref GlueDatabase
+      TableInput:
+        Name: runs
+        TableType: EXTERNAL_TABLE
+        PartitionKeys: [{Name: shape, Type: string}]
+        Parameters:
+          classification: json
+          projection.enabled: "true"
+          projection.shape.type: enum
+          projection.shape.values: PI,train,rect_spiral_center,Logo_svg_white,bicycle
+          storage.location.template: !Sub s3://scara-copilot-${AWS::AccountId}-${AWS::Region}/runs/shape=${!shape}/
+        StorageDescriptor:
+          Location: !Sub s3://scara-copilot-${AWS::AccountId}-${AWS::Region}/runs/
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            Parameters: {ignore.malformed.json: "true"}
+          Columns:
+            - {Name: run_id, Type: int}
+            - {Name: session, Type: string}
+            - {Name: started_at, Type: string}
+            - {Name: repetition, Type: int}
+            - {Name: speed_index, Type: int}
+            - {Name: speed_mps, Type: double}
+            - {Name: pen_setup, Type: string}
+            - {Name: flags, Type: string}
+            - {Name: tracking_rms_mm, Type: double}
+            - {Name: tracking_max_mm, Type: double}
+            - {Name: worst_stroke, Type: int}
+            - {Name: worst_stroke_rms_mm, Type: double}
+            - {Name: achieved_speed_mps, Type: double}
+            - {Name: time_scale, Type: double}
+            - {Name: duration_s, Type: double}
+            - {Name: reference_length_m, Type: double}
+            - {Name: strokes, Type: int}
+            - {Name: corners, Type: int}
+            - {Name: turn_rad_per_m, Type: double}
+            - {Name: joint_err_rms_deg, Type: double}
+            - {Name: joint_err_max_deg, Type: double}
+            - {Name: current_rms_a, Type: double}
+            - {Name: torque_peak_nm, Type: double}
+            - {Name: pwm_peak, Type: double}
+            - {Name: saturation_fraction, Type: double}
+            - {Name: telemetry_gaps, Type: int}
+            - {Name: baseline_rms_mm, Type: double}
+            - {Name: baseline_n, Type: int}
+            - {Name: deviation_pct, Type: double}
+            - {Name: robust_z, Type: double}
+            - {Name: anomaly, Type: boolean}
+            - {Name: level_shift, Type: boolean}
+            - {Name: regime_start_run, Type: int}
+            - {Name: report_verdict, Type: string}
+            - {Name: report_headline, Type: string}
+            - {Name: report_text, Type: string}
+            - {Name: report_source, Type: string}
+
+  SamplesTable:
+    Type: AWS::Glue::Table
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: !Ref GlueDatabase
+      TableInput:
+        Name: samples
+        TableType: EXTERNAL_TABLE
+        PartitionKeys: [{Name: shape, Type: string}]
+        Parameters:
+          classification: parquet
+          projection.enabled: "true"
+          projection.shape.type: enum
+          projection.shape.values: PI,train,rect_spiral_center,Logo_svg_white,bicycle
+          storage.location.template: !Sub s3://scara-copilot-${AWS::AccountId}-${AWS::Region}/samples/shape=${!shape}/
+        StorageDescriptor:
+          Location: !Sub s3://scara-copilot-${AWS::AccountId}-${AWS::Region}/samples/
+          InputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
+          Columns:
+            - {Name: run_id, Type: int}
+            - {Name: speed_mps, Type: double}
+            - {Name: t_s, Type: double}
+            - {Name: phase, Type: string}
+            - {Name: stroke, Type: int}
+            - {Name: pen_down, Type: boolean}
+            - {Name: q1_deg, Type: double}
+            - {Name: q2_deg, Type: double}
+            - {Name: q1_ref_deg, Type: double}
+            - {Name: q2_ref_deg, Type: double}
+            - {Name: e1_deg, Type: double}
+            - {Name: e2_deg, Type: double}
+            - {Name: dq1_deg_s, Type: double}
+            - {Name: dq2_deg_s, Type: double}
+            - {Name: current1_a, Type: double}
+            - {Name: current2_a, Type: double}
+            - {Name: torque1_nm, Type: double}
+            - {Name: torque2_nm, Type: double}
+            - {Name: pwm1, Type: double}
+            - {Name: pwm2, Type: double}
+            - {Name: saturated, Type: boolean}
+
+  AthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: scara-copilot
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        BytesScannedCutoffPerQuery: 1073741824   # 1 GB; the whole dataset is ~0.4 GB
+        ResultConfiguration:
+          OutputLocation: !Sub s3://scara-copilot-${AWS::AccountId}-${AWS::Region}/athena-results/
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: scara-copilot-ingest
+      CodeUri: .aws-build/ingest/
+      Handler: app.handler
+      MemorySize: 1024
+      Timeout: 120
+      Environment:
+        Variables:
+          REPORT_MODEL_ID: !Ref ReportModelId
+          ALERT_TOPIC_ARN: !Ref AlertTopic
+          WEBHOOK_URL: !Ref WebhookUrl
+      Events:
+        RunUploaded:
+          Type: S3
+          Properties:
+            Bucket: !Ref DataBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - {Name: prefix, Value: raw/}
+                  - {Name: suffix, Value: .parquet}
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub arn:${AWS::Partition}:s3:::scara-copilot-${AWS::AccountId}-${AWS::Region}/*
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub arn:${AWS::Partition}:s3:::scara-copilot-${AWS::AccountId}-${AWS::Region}
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource: "*"
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref AlertTopic
+            - Effect: Allow
+              Action: [s3vectors:PutVectors, s3vectors:GetVectors]
+              Resource: !Sub arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/scara-copilot-vectors-${AWS::AccountId}*
+
+  AgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: scara-copilot-agent
+      CodeUri: .aws-build/agent/
+      Handler: app.handler
+      MemorySize: 1024
+      Timeout: 180
+      Environment:
+        Variables:
+          AGENT_MODEL_ID: !Ref AgentModelId
+          MAX_TOOL_CALLS: "5"
+          PRICE_IN_PER_MTOK: !Ref AgentPriceInPerMTok
+          PRICE_OUT_PER_MTOK: !Ref AgentPriceOutPerMTok
+      FunctionUrlConfig:
+        AuthType: AWS_IAM
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [athena:StartQueryExecution, athena:GetQueryExecution, athena:GetQueryResults,
+                       athena:StopQueryExecution, athena:GetWorkGroup]
+              Resource: !Sub arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/scara-copilot
+            - Effect: Allow
+              Action: [glue:GetDatabase, glue:GetTable, glue:GetTables, glue:GetPartition, glue:GetPartitions]
+              Resource:
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/scara_copilot
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/scara_copilot/*
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject, s3:GetBucketLocation, s3:ListBucket, s3:AbortMultipartUpload]
+              Resource:
+                - !Sub arn:${AWS::Partition}:s3:::scara-copilot-${AWS::AccountId}-${AWS::Region}
+                - !Sub arn:${AWS::Partition}:s3:::scara-copilot-${AWS::AccountId}-${AWS::Region}/*
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource: "*"
+            - Effect: Allow
+              Action: [s3vectors:QueryVectors, s3vectors:GetVectors]
+              Resource: !Sub arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/scara-copilot-vectors-${AWS::AccountId}*
+
+Outputs:
+  DataBucketName:
+    Value: !Ref DataBucket
+  AgentUrl:
+    Description: Function URL of the agent (IAM auth; call it with scripts/ask.py)
+    Value: !GetAtt AgentFunctionUrl.FunctionUrl
+  AlertTopicArn:
+    Value: !Ref AlertTopic

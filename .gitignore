@@ -1,0 +1,9 @@
+.aws-build/
+.aws-sam/
+data/
+figures/*.csv
+__pycache__/
+.venv/
+*.pyc
+samconfig.toml
+.pytest_cache/

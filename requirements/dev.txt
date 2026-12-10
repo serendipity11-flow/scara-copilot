@@ -1,0 +1,8 @@
+-r ingest.txt
+-r agent.txt
+pytest>=8
+pyyaml>=6
+moto[s3,sns]>=5
+scikit-learn>=1.4
+pandas>=2.1
+cfn-lint>=1.20
