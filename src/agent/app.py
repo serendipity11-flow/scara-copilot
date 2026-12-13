@@ -24,11 +24,13 @@ MAX_TOOL_CALLS = int(os.environ.get("MAX_TOOL_CALLS", "5"))
 PRICE_IN = float(os.environ.get("PRICE_IN_PER_MTOK", "0.8"))    # USD per 1M input tokens; set for your model
 PRICE_OUT = float(os.environ.get("PRICE_OUT_PER_MTOK", "3.2"))
 
+_ENGINE = "DuckDB SQL (local files)" if T.LOCAL_DIR else f"Athena database {T.DB}"
+
 SYSTEM = f"""You answer questions about a measurement campaign of a 2-joint SCARA robot that draws shapes with a pen.
 Campaign: 5 shapes (PI, train, rect_spiral_center, Logo_svg_white, bicycle), each drawn 100 times:
 10 speeds (speed_index 0-9 = 0.02 to 0.2 m/s) x 10 repetitions, one session per shape, Nov 24-26 2026.
 
-Athena database {T.DB}. Tables (partition column `shape` in both; filter on it when you can):
+{_ENGINE}. Tables (partition column `shape` in both; filter on it when you can):
 - runs: one row per run. run_id, session, started_at (ISO text, recorded order), repetition, speed_index,
   speed_mps, pen_setup, flags, tracking_rms_mm / tracking_max_mm (pen-tip error from the encoders, mm),
   worst_stroke, worst_stroke_rms_mm, achieved_speed_mps, time_scale, duration_s, reference_length_m, strokes,
@@ -46,6 +48,8 @@ SELECT speed_mps, avg(tracking_rms_mm) AS rms FROM runs WHERE shape='bicycle' GR
 SELECT run_id, started_at, deviation_pct, report_headline FROM runs WHERE anomaly OR level_shift ORDER BY started_at
 SELECT t_s, e1_deg, e2_deg FROM samples WHERE shape='train' AND run_id=12 AND phase='path' ORDER BY t_s
 
+A level shift is declared a few runs after a change; regime_start_run is the run where the change started,
+so report that run as the start. Plot against run_id (not started_at) for trends over the session.
 Rules: use the tools for every number; never guess. Cite run ids. Prefer one good query over many.
 Use plot when a trend or a signal is asked for, and give its URL in the answer. At most {MAX_TOOL_CALLS} tool calls.
 Answer in a few sentences with the key numbers and units."""

@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-os.environ.setdefault("AWS_DEFAULT_REGION", "eu-central-1")
+os.environ.setdefault("AWS_DEFAULT_REGION", "eu-north-1")
 
 import tools as T  # noqa: E402
 from langchain_core.messages import AIMessage  # noqa: E402

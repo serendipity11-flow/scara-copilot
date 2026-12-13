@@ -60,7 +60,7 @@ shapes or physical features would be needed (`analysis/signal_model.py`, `figure
 ### 0. Once: AWS account (≈ 20 min, console only)
 
 1. Create the account; in *Billing → Budgets*, set a budget of 10 EUR with an e-mail alert.
-2. Region **eu-central-1 (Frankfurt)**.
+2. Region **eu-north-1 (Stockholm)**.
 3. *Bedrock → Model access*: check that **Amazon Nova Lite, Nova Pro and Titan Text Embeddings V2** are
    available. Then test one call in the *Bedrock playground*: new accounts sometimes start with low quotas.
 4. Check that **S3 Vectors** is offered in the region. If not, deploy with `EnableVectors=false`; the agent
@@ -82,7 +82,7 @@ shapes or physical features would be needed (`analysis/signal_model.py`, `figure
 
 ```powershell
 winget install Amazon.AWSCLI; winget install Amazon.SAM-CLI
-aws configure                      # access key of an IAM user, region eu-central-1
+aws configure                      # access key of an IAM user, region eu-north-1
 .venv\Scripts\python scripts\build.py
 sam deploy --guided --stack-name scara-copilot --capabilities CAPABILITY_IAM
 ```
@@ -91,7 +91,7 @@ sam deploy --guided --stack-name scara-copilot --capabilities CAPABILITY_IAM
 
 ```powershell
 .venv\Scripts\python scripts\prep.py --src ..\SCARAB-data\data --out data\runs     # once
-$B = "scara-copilot-<account-id>-eu-central-1"
+$B = "scara-copilot-<account-id>-eu-north-1"
 .venv\Scripts\python scripts\replay.py --bucket $B --shape bicycle --interval 2    # 100 runs, ~4 min
 .venv\Scripts\python scripts\ask.py "Did anything change during the bicycle session?"
 .venv\Scripts\python scripts\replay.py --bucket $B --all --interval 2              # all 500 runs, ~17 min

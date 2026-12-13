@@ -35,7 +35,7 @@ print("agent ok:", sorted(app.TOOLS), "langchain tool schema:", list(app.TOOLS["
 
 
 def run(pkg: str, code: str, args: list[str]) -> None:
-    env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, ".aws-build", pkg), AWS_DEFAULT_REGION="eu-central-1",
+    env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, ".aws-build", pkg), AWS_DEFAULT_REGION="eu-north-1",
                DATA_BUCKET="smoke", MPLCONFIGDIR=tempfile.mkdtemp())
     with tempfile.TemporaryDirectory() as cwd:
         subprocess.check_call([sys.executable, "-c", code, *args], env=env, cwd=cwd)

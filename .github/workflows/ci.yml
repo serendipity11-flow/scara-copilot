@@ -27,7 +27,7 @@ jobs:
           else
             echo "::notice::data repo not readable; data-based tests will be skipped"
           fi
-      - run: cfn-lint --regions eu-central-1 -- template.yaml bootstrap/github-oidc.yaml
+      - run: cfn-lint --regions eu-north-1 -- template.yaml bootstrap/github-oidc.yaml
       - run: pytest -q
       - run: python scripts/build.py
       - run: python scripts/smoke_packages.py

@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  AWS_REGION: ${{ vars.AWS_REGION || 'eu-central-1' }}
+  AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
 
 jobs:
   test-build-deploy:
@@ -38,7 +38,7 @@ jobs:
           else
             echo "::notice::data repo not readable; data-based tests will be skipped"
           fi
-      - run: cfn-lint --regions eu-central-1 -- template.yaml bootstrap/github-oidc.yaml
+      - run: cfn-lint --regions eu-north-1 -- template.yaml bootstrap/github-oidc.yaml
       - run: pytest -q
       - run: python scripts/build.py
       - run: python scripts/smoke_packages.py

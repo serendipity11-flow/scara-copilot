@@ -17,7 +17,8 @@ OUT = os.path.join(ROOT, ".aws-build")
 FUNCTIONS = {"ingest": "requirements/ingest.txt", "agent": "requirements/agent.txt"}
 LIMIT_MB = 250
 # botocore service models the handlers use (the rest is ~25 MB per package)
-BOTO_SERVICES = {"s3", "s3vectors", "sns", "athena", "glue", "bedrock-runtime", "sts", "sso", "sso-oidc",
+# (langchain-aws's ChatBedrockConverse also creates a `bedrock` control-plane client)
+BOTO_SERVICES = {"s3", "s3vectors", "sns", "athena", "glue", "bedrock", "bedrock-runtime", "sts", "sso", "sso-oidc",
                  "lambda", "cloudformation", "logs"}
 # pyarrow parts never imported here (Flight RPC, Substrait); keep acero, dataset, parquet
 PYARROW_DROP = ("libarrow_flight", "_flight")

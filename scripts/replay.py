@@ -1,6 +1,6 @@
 """Replay the campaign: upload the run files to s3://<bucket>/raw/ in recorded order, one every few seconds.
 
-    python scripts/replay.py --bucket scara-copilot-<account>-eu-central-1 --shape bicycle --interval 2
+    python scripts/replay.py --bucket scara-copilot-<account>-eu-north-1 --shape bicycle --interval 2
     python scripts/replay.py --bucket ... --all --interval 2        # all 500 runs (~17 min)
 
 Each upload triggers the ingest Lambda. Keep --interval >= 2 so each run sees its predecessors.

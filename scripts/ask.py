@@ -1,7 +1,7 @@
 """Ask the agent a question through its function URL (signed with your AWS credentials).
 
     python scripts/ask.py "Did anything change during the bicycle session?"
-    python scripts/ask.py --url https://xxxx.lambda-url.eu-central-1.on.aws/ "..."
+    python scripts/ask.py --url https://xxxx.lambda-url.eu-north-1.on.aws/ "..."
 
 Without --url the URL is read from the CloudFormation stack output AgentUrl.
 """
@@ -39,10 +39,16 @@ def main() -> None:
     ap.add_argument("--stack", default="scara-copilot")
     ap.add_argument("--region", default=None)
     ap.add_argument("--json", action="store_true", help="print the full response")
+    ap.add_argument("--local", action="store_true", help="run the agent here on the local lake (scripts/local_ingest.py)")
+    ap.add_argument("--lake", default=None)
     a = ap.parse_args()
-    region = a.region or boto3.Session().region_name or "eu-central-1"
-    url = a.url or stack_output(a.stack, "AgentUrl", region)
-    res = ask(url, a.question, region)
+    if a.local:
+        from local_agent import local_answer
+        res = local_answer(a.question, a.lake, region=a.region)
+    else:
+        region = a.region or boto3.Session().region_name or "eu-north-1"
+        url = a.url or stack_output(a.stack, "AgentUrl", region)
+        res = ask(url, a.question, region)
     if a.json:
         print(json.dumps(res, indent=1))
         return

@@ -32,14 +32,21 @@ def main() -> None:
     ap.add_argument("--stack", default="scara-copilot")
     ap.add_argument("--region", default=None)
     ap.add_argument("--out", default=os.path.join(ROOT, "figures", "agent_eval.json"))
+    ap.add_argument("--local", action="store_true", help="run the agent here on the local lake")
+    ap.add_argument("--lake", default=None)
     a = ap.parse_args()
-    region = a.region or boto3.Session().region_name or "eu-central-1"
-    url = a.url or stack_output(a.stack, "AgentUrl", region)
+    if a.local:
+        from local_agent import local_answer
+        call = lambda q: local_answer(q, a.lake, region=a.region)  # noqa: E731
+    else:
+        region = a.region or boto3.Session().region_name or "eu-north-1"
+        url = a.url or stack_output(a.stack, "AgentUrl", region)
+        call = lambda q: ask(url, q, region)  # noqa: E731
     cases = json.load(open(os.path.join(ROOT, "tests", "agent_eval.json")))
     results, usd, secs = [], 0.0, 0.0
     for c in cases:
         try:
-            r = ask(url, c["q"], region)
+            r = call(c["q"])
             ok = passes(r["answer"], c)
             usd += r["usage"]["usd_estimate"]
             secs += r["usage"]["seconds"]

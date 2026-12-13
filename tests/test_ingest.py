@@ -14,7 +14,7 @@ BUCKET = "scara-copilot-test"
 
 @pytest.fixture
 def ingest(monkeypatch):
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-central-1")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "eu-north-1")
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
     monkeypatch.setenv("DATA_BUCKET", BUCKET)
@@ -22,7 +22,7 @@ def ingest(monkeypatch):
     with moto.mock_aws():
         import boto3
         boto3.client("s3").create_bucket(Bucket=BUCKET, CreateBucketConfiguration={
-            "LocationConstraint": "eu-central-1"})
+            "LocationConstraint": "eu-north-1"})
         topic = boto3.client("sns").create_topic(Name="alerts")["TopicArn"]
         monkeypatch.setenv("ALERT_TOPIC_ARN", topic)
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src", "ingest"))

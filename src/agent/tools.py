@@ -16,6 +16,9 @@ VECTOR_BUCKET = os.environ.get("VECTOR_BUCKET", "")
 VECTOR_INDEX = os.environ.get("VECTOR_INDEX", "run-reports")
 EMBED_MODEL = os.environ.get("EMBED_MODEL_ID", "amazon.titan-embed-text-v2:0")
 MAX_ROWS = 100
+# Local mode (no S3/Athena/S3 Vectors): a folder with runs/, samples/, vectors/, plots/ written by
+# scripts/local_ingest.py. SQL runs in DuckDB; only the Bedrock calls go to AWS.
+LOCAL_DIR = os.environ.get("COPILOT_LOCAL_DIR", "")
 
 _FORBIDDEN = re.compile(r"\b(insert|update|delete|merge|drop|create|alter|grant|revoke|unload|msck|vacuum|"
                         r"optimize|call|prepare|execute|deallocate|use)\b", re.I)
@@ -38,9 +41,40 @@ def check_sql(sql: str) -> str:
     return s
 
 
+_DUCK_TYPES = {"int": "INTEGER", "double": "DOUBLE", "string": "VARCHAR", "boolean": "BOOLEAN"}
+
+
+def _local_sql(q: str) -> dict:
+    import duckdb
+    from copilot.schema import RUN_COLUMNS
+
+    root = LOCAL_DIR.replace("\\", "/")
+    con = duckdb.connect()
+    cols = "{" + ", ".join(f"'{k}': '{_DUCK_TYPES[v]}'" for k, v in RUN_COLUMNS.items()) + "}"
+    con.execute(f"CREATE VIEW runs AS SELECT * FROM read_json('{root}/runs/shape=*/*.json', "
+                f"columns={cols}, hive_partitioning=true, format='newline_delimited')")
+    con.execute(f"CREATE VIEW samples AS SELECT * FROM read_parquet('{root}/samples/shape=*/*.parquet', "
+                f"hive_partitioning=true)")
+    cur = con.execute(q)
+    names = [d[0] for d in cur.description]
+    rows = cur.fetchmany(MAX_ROWS + 1)
+
+    def txt(v):  # same shape as Athena results: strings, booleans lower case
+        if v is None:
+            return None
+        if isinstance(v, bool):
+            return str(v).lower()
+        return str(v)
+
+    return {"columns": names, "rows": [[txt(v) for v in r] for r in rows[:MAX_ROWS]],
+            "truncated": len(rows) > MAX_ROWS, "mb_scanned": 0.0}
+
+
 def run_sql(sql: str, athena=None, timeout_s: float = 60) -> dict:
-    athena = athena or boto3.client("athena")
     q = check_sql(sql)
+    if LOCAL_DIR and athena is None:
+        return _local_sql(q)
+    athena = athena or boto3.client("athena")
     qid = athena.start_query_execution(QueryString=q, WorkGroup=WORKGROUP,
                                        QueryExecutionContext={"Database": DB})["QueryExecutionId"]
     t0, delay = time.time(), 0.3
@@ -71,7 +105,30 @@ def run_sql(sql: str, athena=None, timeout_s: float = 60) -> dict:
             "mb_scanned": round(scanned / 1e6, 2)}
 
 
+def _local_search(query: str, shape: str | None, top_k: int, bedrock) -> list[dict]:
+    import glob
+
+    import numpy as np
+    from copilot.llm import embed
+
+    items = []
+    for p in glob.glob(os.path.join(LOCAL_DIR, "vectors", "*.json")):
+        with open(p) as fh:
+            items.append(json.load(fh))
+    if shape:
+        items = [i for i in items if i["metadata"]["shape"] == shape]
+    if not items:
+        return [{"error": "no run reports indexed yet"}]
+    q = np.asarray(embed(bedrock or boto3.client("bedrock-runtime"), EMBED_MODEL, query), dtype=np.float32)
+    m = np.asarray([i["vector"] for i in items], dtype=np.float32)
+    dist = 1.0 - m @ q / (np.linalg.norm(m, axis=1) * np.linalg.norm(q) + 1e-12)  # cosine, like the index
+    order = np.argsort(dist)[: max(1, min(int(top_k), 20))]
+    return [{"run": items[i]["key"], "distance": round(float(dist[i]), 4), **items[i]["metadata"]} for i in order]
+
+
 def search_reports(query: str, shape: str | None = None, top_k: int = 5, bedrock=None, s3v=None) -> list[dict]:
+    if LOCAL_DIR and s3v is None:
+        return _local_search(query, shape, top_k, bedrock)
     if not VECTOR_BUCKET:
         return [{"error": "vector search is not enabled in this deployment"}]
     bedrock = bedrock or boto3.client("bedrock-runtime")
@@ -126,6 +183,13 @@ def make_plot(sql: str, x: str, y: str, group: str | None = None, kind: str = "l
     if len(series) > 1:
         ax.legend(fontsize=8)
     fig.tight_layout()
+    if LOCAL_DIR and s3 is None:
+        out_dir = os.path.join(LOCAL_DIR, "plots")
+        os.makedirs(out_dir, exist_ok=True)
+        path = os.path.abspath(os.path.join(out_dir, f"{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.png"))
+        fig.savefig(path)
+        plt.close(fig)
+        return {"url": path, "points": sum(len(v[0]) for v in series.values()), "series": list(series)}
     path = f"/tmp/{uuid.uuid4().hex}.png"
     fig.savefig(path)
     plt.close(fig)

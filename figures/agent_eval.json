@@ -1,0 +1,203 @@
+{
+ "passed": 10,
+ "total": 10,
+ "usd_total": 0.03,
+ "usd_per_question": 0.003,
+ "seconds_per_question": 3.2,
+ "results": [
+  {
+   "q": "How many runs are in the campaign?",
+   "numbers": [
+    500
+   ],
+   "pass": true,
+   "answer": "There are 500 runs in the campaign.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2805,
+    "output_tokens": 125,
+    "usd_estimate": 0.00264,
+    "seconds": 3.2,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "Which shape has the highest mean tracking RMS, and what is it?",
+   "contains": [
+    "rect_spiral_center"
+   ],
+   "numbers": [
+    1.961
+   ],
+   "pass": true,
+   "answer": "The shape with the highest mean tracking RMS is 'rect_spiral_center', and it is 1.9610000000000005 mm.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2877,
+    "output_tokens": 224,
+    "usd_estimate": 0.00302,
+    "seconds": 2.9,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "Which shape has the lowest mean tracking RMS?",
+   "contains": [
+    "train"
+   ],
+   "pass": true,
+   "answer": "The shape with the lowest mean tracking RMS is the 'train' shape, with an average tracking RMS of 1.51327 mm.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2851,
+    "output_tokens": 196,
+    "usd_estimate": 0.00291,
+    "seconds": 2.7,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "What is the mean tracking RMS of the train shape at 0.2 m/s?",
+   "numbers": [
+    1.415
+   ],
+   "pass": true,
+   "answer": "The mean tracking RMS of the train shape at 0.2 m/s is 1.4146 mm.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2860,
+    "output_tokens": 152,
+    "usd_estimate": 0.00277,
+    "seconds": 2.5,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "How many runs were flagged by the anomaly check (anomaly or level shift)?",
+   "numbers": [
+    7
+   ],
+   "pass": true,
+   "answer": "There were 7 runs flagged by the anomaly check (anomaly or level shift).",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2829,
+    "output_tokens": 92,
+    "usd_estimate": 0.00256,
+    "seconds": 2.1,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "Which single run has the largest maximum tracking error? Give shape, run id and value.",
+   "contains": [
+    "Logo_svg_white"
+   ],
+   "numbers": [
+    33,
+    4.922
+   ],
+   "pass": true,
+   "answer": "The single run with the largest maximum tracking error is for the shape 'Logo_svg_white' with run id 33 and a maximum tracking error of 4.922 mm.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2869,
+    "output_tokens": 198,
+    "usd_estimate": 0.00293,
+    "seconds": 3.4,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "At which speed is the mean tracking RMS of the PI shape largest?",
+   "numbers": [
+    0.02
+   ],
+   "pass": true,
+   "answer": "At a speed of 0.02 m/s, the mean tracking RMS of the PI shape is largest, with an average tracking RMS of 1.8831 mm.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2890,
+    "output_tokens": 218,
+    "usd_estimate": 0.00301,
+    "seconds": 2.8,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "How many runs carry the flag speed_limited, and in which shape?",
+   "contains": [
+    "train"
+   ],
+   "numbers": [
+    10
+   ],
+   "pass": true,
+   "answer": "There were 10 runs with the flag `speed_limited`, all in the shape `train`.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2845,
+    "output_tokens": 134,
+    "usd_estimate": 0.0027,
+    "seconds": 4.3,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "Did anything change during the bicycle session? Give the run where it started and the mean RMS before and after.",
+   "numbers": [
+    45,
+    1.826,
+    1.577
+   ],
+   "pass": true,
+   "answer": "A change was detected at run 45. The mean RMS before the change was 1.826 mm, and after the change, it was 1.577 mm.",
+   "tools": [
+    "sql",
+    "sql",
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 4600,
+    "output_tokens": 266,
+    "usd_estimate": 0.00453,
+    "seconds": 5.5,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  },
+  {
+   "q": "For Logo_svg_white, which stroke is most often the worst stroke of a run?",
+   "numbers": [
+    4
+   ],
+   "pass": true,
+   "answer": "The stroke with ID 4 is the most often the worst stroke of a run for the Logo_svg_white shape, occurring 37 times.",
+   "tools": [
+    "sql"
+   ],
+   "usage": {
+    "input_tokens": 2861,
+    "output_tokens": 188,
+    "usd_estimate": 0.00289,
+    "seconds": 2.7,
+    "model": "eu.amazon.nova-pro-v1:0"
+   }
+  }
+ ]
+}

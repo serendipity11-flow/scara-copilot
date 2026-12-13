@@ -1,6 +1,7 @@
 .aws-build/
 .aws-sam/
 data/
+lake/
 figures/*.csv
 __pycache__/
 .venv/
