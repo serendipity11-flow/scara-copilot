@@ -1,0 +1,154 @@
+.main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header h1 {
+  font-size: 1.7rem;
+  margin-bottom: 6px;
+}
+
+.header p,
+.muted {
+  color: var(--muted);
+}
+
+.form {
+  display: flex;
+  gap: 10px;
+}
+
+.form textarea {
+  flex: 1;
+  resize: vertical;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.form button {
+  padding: 0 22px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.form button:disabled,
+.examples button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.examples button {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.turns {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.turn {
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.turn h2 {
+  font-size: 1rem;
+}
+
+.answer {
+  white-space: pre-wrap;
+}
+
+.plot {
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.details summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.details pre {
+  margin-top: 6px;
+  padding: 8px;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  background: var(--bg);
+  border-radius: 6px;
+}
+
+.account {
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+
+.account a {
+  color: var(--accent);
+}
+
+.signin {
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.signinButton {
+  padding: 8px 22px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.footer {
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
