@@ -71,6 +71,9 @@ shapes or physical features would be needed (`analysis/signal_model.py`, `figure
 1. Create a GitHub repository (e.g. `scara-copilot`) and push this folder.
 2. *CloudFormation → Create stack → Upload* `bootstrap/github-oidc.yaml`, with your GitHub owner and repo name.
    Copy the output `DeployRoleArn`.
+   If the workflow's AWS login fails with *Not authorized to perform sts:AssumeRoleWithWebIdentity*, GitHub
+   sends ids in the token subject (`repo:owner@id/repo@id:...`, shown in CloudTrail): update the stack with
+   `GitHubOwnerId` and `GitHubRepoId`.
 3. In the GitHub repository: *Settings → Secrets and variables → Actions*:
    - variable `AWS_ROLE_ARN` = the role ARN (required)
    - variable `ALERT_EMAIL` = your address (optional; confirm the SNS mail afterwards)
