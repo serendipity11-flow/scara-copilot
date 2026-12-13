@@ -7,3 +7,11 @@ __pycache__/
 *.pyc
 samconfig.toml
 .pytest_cache/
+# credentials never belong in the repo (AWS keys live in ~/.aws/credentials)
+.env
+.env.*
+*.pem
+*.key
+credentials
+credentials.*
+.aws/
