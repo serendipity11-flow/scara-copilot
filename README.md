@@ -80,6 +80,9 @@ shapes or physical features would be needed (`analysis/signal_model.py`, `figure
    - secret `WEBHOOK_URL` = n8n webhook URL (optional)
    - secret `DATA_REPO_TOKEN` = read token for the data repo (optional; without it the data-based tests are skipped in CI)
 4. Push to `main` or run the *deploy* workflow by hand. It runs the tests, builds, smoke-tests and deploys.
+   A second job then lints and builds the web app (`web/`), deploys it to the Amplify `preview` environment,
+   smoke-checks it (`scripts/web_smoke.sh`), and only then deploys and checks `production`. The deploy role needs
+   nothing extra for this: PowerUserAccess covers Amplify Gen 3.
 
 ### 1b. Or deploy from this PC
 

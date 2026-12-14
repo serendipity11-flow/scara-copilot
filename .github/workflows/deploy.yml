@@ -71,3 +71,49 @@ jobs:
       - name: Stack outputs
         if: ${{ vars.AWS_ROLE_ARN != '' }}
         run: aws cloudformation describe-stacks --stack-name scara-copilot --query "Stacks[0].Outputs" --output table
+
+  # The web app (web/, Amplify Gen 3 app scara-web): lint and build as the gate, then preview, a smoke check,
+  # then production. Amplify builds on its side; the local build only proves that the code compiles.
+  web:
+    needs: test-build-deploy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Skip deploy when AWS is not set up yet
+        if: ${{ vars.AWS_ROLE_ARN == '' }}
+        run: echo "::notice::Repository variable AWS_ROLE_ARN is not set; web build passed, deploy skipped."
+      - name: Latest AWS CLI v2 (the runner's may lack amplifygen3)
+        if: ${{ vars.AWS_ROLE_ARN != '' }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q awscliv2.zip && sudo ./aws/install --update
+          aws --version && aws amplifygen3 help > /dev/null
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: ${{ vars.AWS_ROLE_ARN != '' }}
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy preview and smoke-check it
+        if: ${{ vars.AWS_ROLE_ARN != '' }}
+        run: |
+          rm -rf .next   # the gate's build output; Amplify builds the app itself
+          aws amplifygen3 deploy -e preview
+          bash ../scripts/web_smoke.sh preview
+      - name: Deploy production and smoke-check it
+        if: ${{ vars.AWS_ROLE_ARN != '' }}
+        run: |
+          aws amplifygen3 deploy -e production
+          bash ../scripts/web_smoke.sh production
