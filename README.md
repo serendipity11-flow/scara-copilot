@@ -7,6 +7,8 @@ language, for example *"Did anything change during the bicycle session?"*.
 
 Everything runs serverless on AWS, costs nothing while idle, and deploys from GitHub on every push.
 
+**Live site:** <https://scara-web.amplify.app> (sign-in required; accounts are created by the administrator)
+
 | | Result |
 |---|---|
 | **Anomaly check** | Found a real hardware change (the pen was reseated) without being told; 1 % false alarms on the other 400 runs |
@@ -81,7 +83,7 @@ that need several queries and a plot take 10–25 s and about 1 cent.
 
 ## Try it
 
-- **Web app:** a Next.js page on AWS Amplify where signed-in users ask questions and see answers, plots and
+- **Web app:** <https://scara-web.amplify.app>, a Next.js page on AWS Amplify where signed-in users ask questions and see answers, plots and
   the SQL behind them. Accounts are created by the administrator (Amazon Cognito); without a valid session
   the app refuses questions. Code: `web/`.
 - **Command line:** `scripts/ask.py "your question"` calls the deployed agent with your AWS credentials.
