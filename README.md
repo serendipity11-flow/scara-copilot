@@ -135,3 +135,13 @@ sam delete --stack-name scara-copilot
 - Vision: grade the last top-camera frame of each run (ink on paper) with a multimodal model, calibrated against blind hand labels.
 - Fine-tuning: a small LoRA text-to-SQL model for the agent, compared with the Bedrock model on `tests/agent_eval.json`.
 - Data: the campaign data lives in a separate repository; ask its owners before making it public.
+
+## Data and license
+
+**Data.** The campaign data comes from [SCARAB-robot/data](https://github.com/SCARAB-robot/data)
+(© 2026 SCARAB-robot, MIT License): 500 pen-drawing runs recorded in the lab, exported to Parquet.
+It is not included in this repository (`data/` and `lake/` are ignored). The figures in `figures/` and the
+numbers in this README are derived from it.
+
+**License.** The code in this repository is licensed under the [MIT License](LICENSE). That license covers the
+code only; the campaign data keeps its own license and owners.
